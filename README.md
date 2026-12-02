@@ -8,7 +8,7 @@
 
 ## 1. 一句话状态
 
-**生产主力**：hy4flash SQ-128 @ **320k**，DFly2 草稿加速 + `HY4_KV_HOST=1` + SSD convcache；systemd `strata.service` 固化，`qie_ai strata` 管理；编程 6/6、TG 26–30 t/s、多轮 cache 复用 471× 加速。
+**生产主力**：hy4flash SQ-128 @ **320k**，DFly2 草稿加速 + `HY4_KV_HOST=1` + SSD convcache；systemd `strata.service` 固化，`qie_ai strata` 管理；编程 6/6、**TG 生产 8 天中位 34.8 t/s**（≥1k 长回复 30.8）、多轮 cache 复用 471× 加速。
 
 ---
 
@@ -63,7 +63,7 @@
 | 生成 TG | 27.8 t/s | **29.8 t/s** | 26-30 t/s |
 | wall | 167 s | **371 s** | ~1 s |
 
-**结论**：host KV 几乎不拖慢生成（TG 与 128k 持平）；prefill 线性增长但吞吐稳定；21 万 token 后理解正常。
+**结论**：host KV 几乎不拖慢生成（TG 与 128k 持平）；prefill 线性增长但吞吐稳定，生产冷读中位 **632 t/s** 与 210k 档 577 同一量级；21 万 token 后理解正常。
 
 ### 3.5 从 256k 扩到 320k（2026-11-26）
 
@@ -123,7 +123,7 @@
 metrics：`requests_reused=1, reused_tokens=18996`。
 
 ### 4.4 风险
-- convcache 磁盘占用：监控 `~/models/strata-hy4/convcache-prod/` 与 /metrics parks/evictions。
+- convcache 磁盘占用：监控 `~/models/strata-hy4/convcache-prod/` 与 /metrics parks/evictions；12-02 已 **238/240 GiB** 贴顶，根盘 74%，LRU 淘汰按预期。
 - RAM 贴边：加载后可用 3–6 GiB，`min-free-mib 2560` 空间不足时自动跳过 park（不崩，只是不复用）。
 
 ---
@@ -216,6 +216,6 @@ serve 层传旧 Flash-Next 名直接 `model_not_found`；必须传 **`hy4-flash-
 
 ## 9. 回退
 
-- 27B Q8（llama.cpp）权重与 llamacpp 底座完好，`qie_ai llamacpp` 随时切回；编程 4/6、TG 14–15 t/s，但 prefix cache 实测有效（cache_n 递增）。
+- 27B Q8（llama.cpp）权重与 llamacpp 底座完好，`qie_ai llamacpp` 随时切回；编程 4/6、TG 13.2 t/s（8 天生产），但 prefix cache 实测有效（cache_n 递增）。
 - hy4flash 0.1.66 引擎已删；Flash-Next 已删。
 - 切换机制：qie-ai-agent 只认 unit 名（`strata`/`llamacpp`/`comfyui`），改 `strata.service` 内容不影响它。
